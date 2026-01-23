@@ -45,27 +45,29 @@ async def root():
 async def get_users():
     return db
 
-@app.delete("/api/v1/users/delete/{user_id}")
-async def delete_user(user_id: UUID):
-    for user in db:
-        if user.id == user_id:
-            db.remove(user)
-            return
-    return {"message": "User not found"}
+@app.delete("/api/v1/users/delete/{position}")
+async def delete_user(position: int):
+    if 0 <= position < len(db):
+        db.pop(position)
+        return {"message": f"User at position {position} deleted successfully"}
+    return {"message": "Invalid position"}
 
-@app.put("/api/v1/users/update/{user_id}")
-async def update_user(user_id: UUID, user: Usuario):
-    for i, u in enumerate(db):
-        if u.id == user_id:
-            db[i] = user
-            return {"message": "User updated successfully"}
-    return {"message": "User not found"}
+@app.put("/api/v1/users/update/{position}")
+async def update_user(position: int, user: Usuario):
+    if 0 <= position < len(db):
+        db[position] = user
+        return {"message": f"User at position {position} updated successfully"}
+    return {"message": "Invalid position"}
 
 @app.get("/api/v1/users/search/")
 async def search_users(primerNombre: Optional[str] = None, apellidos: Optional[str] = None):
-    results = db
-    if primerNombre:
-        results = [user for user in results if user.primerNombre == primerNombre]
-    if apellidos:
-        results = [user for user in results if user.apellidos == apellidos]
+    results = []
+    for i, user in enumerate(db):
+        match = True
+        if primerNombre and user.primerNombre.lower() != primerNombre.lower():
+            match = False
+        if apellidos and user.apellidos.lower() != apellidos.lower():
+            match = False
+        if match:
+            results.append({"position": i, "user": user})
     return results
